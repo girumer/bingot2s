@@ -137,18 +137,21 @@ exports.broadcastToAllCustomers = async (req, res) => {
             ? process.env.SUPPORT_GROUP
             : "https://" + (process.env.SUPPORT_GROUP || "t.me/adeyebingo");
 
-        const message = `🎉🎉 አደይ ቢንጎና  ኬኖ ላይ ሰው ጋብዘው ሲያስመዘግብ
-                        5 ብር ቦነስ እንደሚያገኙ ያቃሉ ?ቦት ውስጥ በመግባት invite የሚለውን በመጫን ጓደኞቾን ይጋብዙ🎉🎉
-                            👑Adeye Bingo እና FAST KENO በአንድ ላይ!👑
-                            🎱 BINGO  ካርድህን ምረጥ፣ ቁጥሮችን ተከታተል፣ ቢንጎ በል!🎱
-                            ⚡️⚡️FAST KENO  እድለኛ ቁጥሮችህን ምረጥ፣ ፈጣኑን ጨዋታ አጣጥም!⚡️⚡️
-                              💰 ዕድልህን ሞክር፣ ለሽልማት ተወዳደር!💰
-                              🚀 አሁኑኑ ግባና ጨዋታውን አቀልጥፍ!🚀
+        const message = `🎱🔥 አደይ ቢንጎ ከቢንጎ በተጨማሪ FAST KENO መጣ! 😎
+👑 Adeye Bingo እና FAST KENO በአንድ ላይ!
+🎱 BINGO ካርድህን ምረጥ፣ ቁጥሮችን ተከታተል፣ ቢንጎ በል!
+⚡️ FAST KENO እድለኛ ቁጥሮችህን ምረጥ፣ ፈጣኑን ጨዋታ አጣጥም!
+💰 ዕድልህን ሞክር፣ ለሽልማት ተወዳደር!
+🚀 አሁኑኑ ግባና ጨዋታውን አቀልጥፍ!!!
 
-                                👉 @adeyebingo_bot
-                                 ሳፖርት ግሩፑን ለመቀላቀል
-                                 <a href="${supportUrl}">እዚህ ይጫኑ</a> 
-                                                                         `;
+🔥 ከዚህ በተጨማሪ፦
+🔥 ሰው ሲጋብዙ 5 ብር ተጨማሪ ቦነስ!
+💰 በየሰዓቱ የሚወጣ ማራኪ የጃክፖት ሽልማት! 🎰
+🎁 ሲመዘገቡ ነፃ የመጫወቻ ቦነስ!
+💵 ዲፖዚት ሲያደርጉ ተጨማሪ 10% ቦነስ! 🔥
+🎫 እስከ 6 ካርቴላ ድረስ መቁረጥ ይችላሉ!
+🪙 ሲያሸንፉ ተጨማሪ ኮይን ሽልማት — ወደ ብር ሊቀየር የሚችል! 💰
+🚀 ፈጣን አስተማማኝ ዊዝድሮ እና ዲፖዚት`;
 
         let successCount = 0;
         let failCount = 0;
@@ -159,7 +162,13 @@ exports.broadcastToAllCustomers = async (req, res) => {
                     await axios.post(`https://api.telegram.org/bot${token}/sendMessage`, {
                         chat_id: user.telegramId,
                         text: message,
-                        parse_mode: 'HTML'
+                        parse_mode: 'HTML',
+                        reply_markup: {
+                            inline_keyboard: [
+                                [{ text: "🎮 አሁኑኑ ተጫወት", url: "https://t.me/adeyebingo_bot" }],
+                                [{ text: "💬 ሳፖርት ግሩፕ", url: supportUrl }]
+                            ]
+                        }
                     });
                     successCount++;
                 } catch (error) {

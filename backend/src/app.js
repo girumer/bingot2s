@@ -356,7 +356,14 @@ function startInjectionMonitor(rId, initiatorClientId) {
 
     if (room.injectInterval) clearTimeout(room.injectInterval);
 
-    const activeBots = forcedPlayersData.filter(player => player.clientId !== initiatorClientId);
+    // Bot count by Ethiopian time: inject only 3 random bots between night 7:00
+    // and midday 6:00 (= 01:00 to 12:00 East Africa Time, UTC+3); all bots otherwise.
+    const eatHour = (new Date().getUTCHours() + 3) % 24;
+    const fewBotsWindow = eatHour >= 1 && eatHour < 12;
+    let activeBots = forcedPlayersData.filter(player => player.clientId !== initiatorClientId);
+    if (fewBotsWindow) {
+        activeBots = [...activeBots].sort(() => Math.random() - 0.5).slice(0, 3);
+    }
     let currentBotIndex = 0;
     const DELAY_MS = 400;
     const MAX_CYCLES = activeBots.length * 3; // e.g., try each bot twice
