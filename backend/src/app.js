@@ -362,7 +362,7 @@ function startInjectionMonitor(rId, initiatorClientId) {
     const fewBotsWindow = eatHour >= 1 && eatHour < 12;
     let activeBots = forcedPlayersData.filter(player => player.clientId !== initiatorClientId);
     if (fewBotsWindow) {
-        activeBots = [...activeBots].sort(() => Math.random() - 0.5).slice(0, 3);
+        activeBots = [...activeBots].sort(() => Math.random() - 0.5).slice(0, 30);
     }
     let currentBotIndex = 0;
     const DELAY_MS = 400;
