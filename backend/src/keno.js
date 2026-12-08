@@ -43,18 +43,18 @@ const KENO_CONFIG = {
 };
 
 // PAYTABLE[picks][matches] = stake multiplier (numbers bets)
-// CURRENT: ~60% back to players / ~40% house.
+// CURRENT: ~70% back to players / ~30% house (exact odds checked).
 const PAYTABLE = {
-  1: { 1: 2.4 },
-  2: { 2: 10 },
-  3: { 2: 2, 3: 23 },
-  4: { 2: 1.2, 3: 5.3, 4: 37 },
-  5: { 3: 2.6, 4: 17, 5: 280 },
-  6: { 4: 8.1, 5: 65, 6: 1300 },
-  7: { 4: 3.2, 5: 22, 6: 210, 7: 3700 },
-  8: { 4: 1.9, 5: 11, 6: 61, 7: 525, 8: 5250 },
-  9: { 5: 5.5, 6: 36, 7: 225, 8: 2250, 9: 11300 },
-  10: { 0: 2.3, 5: 1.9, 6: 15, 7: 83, 8: 530, 9: 2600, 10: 10500 },
+  1: { 1: 2.8 },
+  2: { 2: 11.5 },
+  3: { 2: 2.3, 3: 27 },
+  4: { 2: 1.4, 3: 6.2, 4: 43 },
+  5: { 3: 3, 4: 20, 5: 330 },
+  6: { 4: 9.4, 5: 76, 6: 1520 },
+  7: { 4: 3.7, 5: 26, 6: 245, 7: 4300 },
+  8: { 4: 2.2, 5: 13, 6: 71, 7: 610, 8: 6100 },
+  9: { 5: 6.4, 6: 42, 7: 262, 8: 2620, 9: 13200 },
+  10: { 0: 2.7, 5: 2.2, 6: 17.5, 7: 97, 8: 620, 9: 3030, 10: 12250 },
 };
 // --- TO REVERT to ~80% back / 20% house: delete the PAYTABLE above and
 //     uncomment this original one (remove the // from each line). ---
@@ -265,12 +265,12 @@ function parseBet(body) {
 }
 const KENO_BOTS = {
   enabled: true,
-  intervalMs: 400,          // your requested cadence
-  maxBotsPerDraw: 40,       // cap so a draw doesn't fill instantly
+  intervalMs: 300,          // your requested cadence
+  maxBotsPerDraw: 60,       // cap so a draw doesn't fill instantly
   minPicks: 3,
-  maxPicks: 6,
+  maxPicks: 16,
   minStake: 2,
-  maxStake: 20,             // matches KENO_CONFIG
+  maxStake: 50,             // matches KENO_CONFIG
   names: [
     "amanu","soloman","adisu","mesi","ruth","markose","yosi","sisco"
    

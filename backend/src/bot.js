@@ -353,7 +353,7 @@ bot.onText(/\/invite/, async (msg) => {
   const captionText = `
 <i>Here is your personal invite link!</i>
 
-ከታች ያለውን ሊንክ ለወዳጆቾ በመጋበዝ ጓደኛዎን ሲጋብዙ 2 ብር ያገኛሉ።
+ከታች ያለውን ሊንክ ለወዳጆቾ በመጋበዝ ጓደኛዎን ሲጋብዙ 5 ብር ያገኛሉ።
 
 🔗 ${referralLink}
 
@@ -841,7 +841,7 @@ bot.on("contact", async (msg) => {
     // ----------------------
 if (state.referrerId) {
   try {
-    const MAX_REFERRALS = 10;
+    const MAX_REFERRALS = 20;
 
     const referrer = await BingoBord.findOneAndUpdate(
       {

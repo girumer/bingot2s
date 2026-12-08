@@ -137,14 +137,7 @@ exports.broadcastToAllCustomers = async (req, res) => {
             ? process.env.SUPPORT_GROUP
             : "https://" + (process.env.SUPPORT_GROUP || "t.me/adeyebingo");
 
-        const message = `🎱🔥 አደይ ቢንጎ ከቢንጎ በተጨማሪ FAST KENO መጣ! 😎
-👑 Adeye Bingo እና FAST KENO በአንድ ላይ!
-🎱 BINGO ካርድህን ምረጥ፣ ቁጥሮችን ተከታተል፣ ቢንጎ በል!
-⚡️ FAST KENO እድለኛ ቁጥሮችህን ምረጥ፣ ፈጣኑን ጨዋታ አጣጥም!
-💰 ዕድልህን ሞክር፣ ለሽልማት ተወዳደር!
-🚀 አሁኑኑ ግባና ጨዋታውን አቀልጥፍ!!!
-
-🔥 ከዚህ በተጨማሪ፦
+        const message = `🎉🎉🎉ቀኖን በአደይ ቢንጎና ኬኖ ያሳምሩ🔥🔥🔥🔥
 🔥 ሰው ሲጋብዙ 5 ብር ተጨማሪ ቦነስ!
 💰 በየሰዓቱ የሚወጣ ማራኪ የጃክፖት ሽልማት! 🎰
 🎁 ሲመዘገቡ ነፃ የመጫወቻ ቦነስ!
@@ -165,7 +158,6 @@ exports.broadcastToAllCustomers = async (req, res) => {
                         parse_mode: 'HTML',
                         reply_markup: {
                             inline_keyboard: [
-                                [{ text: "🎮 አሁኑኑ ተጫወት", url: "https://t.me/adeyebingo_bot" }],
                                 [{ text: "💬 ሳፖርት ግሩፕ", url: supportUrl }]
                             ]
                         }
