@@ -1,5 +1,6 @@
 const BingoBord = require('../Models/BingoBord');
 const  Transaction=require('../Models/Transaction');
+const PromoCode = require('../Models/PromoCode');
 const bcrypt = require('bcryptjs');
 const axios = require('axios');
 const jwt = require('jsonwebtoken');
@@ -252,3 +253,51 @@ exports.deleteUser = async (req, res) => {
   }
 };
 
+// ---------- Promo codes ----------
+function genPromoCode() {
+  return "PROMO" + Math.random().toString(36).slice(2, 7).toUpperCase();
+}
+
+exports.createPromo = async (req, res) => {
+  try {
+    let { code, bonusAmount, maxRedemptions } = req.body;
+    code = (code && String(code).trim()) ? String(code).trim().toUpperCase() : genPromoCode();
+    bonusAmount = Number(bonusAmount);
+    maxRedemptions = Number(maxRedemptions);
+    if (!bonusAmount || bonusAmount <= 0) bonusAmount = 20;
+    if (!maxRedemptions || maxRedemptions <= 0) maxRedemptions = 50;
+
+    const exists = await PromoCode.findOne({ code });
+    if (exists) return res.status(400).json({ error: "That code already exists. Pick another." });
+
+    const promo = await PromoCode.create({ code, bonusAmount, maxRedemptions });
+    return res.status(201).json({ message: `Promo code ${promo.code} created.`, promo });
+  } catch (err) {
+    console.error("createPromo error:", err);
+    return res.status(500).json({ error: "Failed to create promo code." });
+  }
+};
+
+exports.listPromos = async (req, res) => {
+  try {
+    const promos = await PromoCode.find({}, "-redeemedBy").sort({ createdAt: -1 }).limit(200);
+    return res.json(promos);
+  } catch (err) {
+    console.error("listPromos error:", err);
+    return res.status(500).json({ error: "Failed to load promo codes." });
+  }
+};
+
+exports.togglePromo = async (req, res) => {
+  try {
+    const code = String(req.body.code || "").trim().toUpperCase();
+    const promo = await PromoCode.findOne({ code });
+    if (!promo) return res.status(404).json({ error: "Promo code not found." });
+    promo.active = !promo.active;
+    await promo.save();
+    return res.json({ message: `Promo ${promo.code} is now ${promo.active ? "active" : "disabled"}.`, promo });
+  } catch (err) {
+    console.error("togglePromo error:", err);
+    return res.status(500).json({ error: "Failed to update promo code." });
+  }
+};

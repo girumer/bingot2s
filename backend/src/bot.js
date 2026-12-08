@@ -3,6 +3,7 @@ const TelegramBot = require('node-telegram-bot-api');
 const mongoose = require('mongoose');
 const BingoBord = require('../Models/BingoBord');
 const Transaction = require('../Models/Transaction');
+const PromoCode = require('../Models/PromoCode');
 const axios = require('axios');
 
 // ----------------------
@@ -155,6 +156,7 @@ const mainMenu = {
 [ 
    { text: "🏆 Leaders board", callback_data: "top" },
           { text: "🪙 Convert Coins", callback_data: "transfer_coins_to_wallet" }, // <-- NEW BUTTON
+          { text: "🎁 Promo Code", callback_data: "promo" },
       ],
     ]
   }
@@ -490,7 +492,57 @@ bot.on("message", async (msg) => {
   // Deposit Amount
  // ...
 // Deposit Amount
- if (step === "waitingForNewUsername") {
+ if (step === "waitingForPromoCode") {
+    delete userStates[chatId];
+    const code = String(text || "").trim().toUpperCase();
+    if (!code) { bot.sendMessage(chatId, "\u274c Please send a valid promo code."); return; }
+    const promoUser = await BingoBord.findOne({ telegramId: chatId });
+    if (!promoUser) { bot.sendMessage(chatId, "\u274c Please register first by sending /start."); return; }
+    const promoDeposits = await Transaction.find({ phoneNumber: promoUser.phoneNumber, method: 'deposit' });
+    const promoTotalDeposits = promoDeposits.reduce((sum, tx) => sum + tx.amount, 0);
+    if (promoTotalDeposits < 50) { bot.sendMessage(chatId, `\u274c You must deposit at least 50 Birr before using a promo code. Your total deposit so far is ${promoTotalDeposits} Birr.`); return; }
+    try {
+      const promo = await PromoCode.findOneAndUpdate(
+        { code, active: true, redeemedBy: { $ne: chatId }, $expr: { $lt: ["$redeemedCount", "$maxRedemptions"] } },
+        { $inc: { redeemedCount: 1 }, $push: { redeemedBy: chatId } },
+        { new: true }
+      );
+      if (!promo) {
+        const existing = await PromoCode.findOne({ code });
+        let why = "\u274c Invalid promo code.";
+        if (existing) {
+          if (!existing.active) why = "\u274c This promo code is no longer active.";
+          else if (existing.redeemedBy.includes(chatId)) why = "\u26a0\ufe0f You have already used this promo code.";
+          else if (existing.redeemedCount >= existing.maxRedemptions) why = "\u23f3 Sorry, this promo code has reached its limit.";
+        }
+        bot.sendMessage(chatId, why);
+        return;
+      }
+      const updated = await BingoBord.findOneAndUpdate(
+        { telegramId: chatId },
+        { $inc: { Wallet: promo.bonusAmount } },
+        { new: true }
+      );
+      try {
+        await Transaction.create({
+          transactionNumber: `PROMO${new mongoose.Types.ObjectId().toString()}`,
+          phoneNumber: updated?.phoneNumber,
+          method: "promo_bonus",
+          type: "bonus",
+          amount: promo.bonusAmount,
+          rawMessage: `Promo ${promo.code} redeemed by telegramId ${chatId}`,
+          status: "completed",
+        });
+      } catch (e) { console.error("promo tx log:", e.message); }
+      bot.sendMessage(chatId, `\ud83c\udf81 Success! ${promo.bonusAmount} birr bonus added.\n\ud83d\udcb0 New balance: ${updated?.Wallet} birr`);
+    } catch (err) {
+      console.error("Promo redeem error:", err);
+      bot.sendMessage(chatId, "\u274c Could not redeem the code. Please try again.");
+    }
+    return;
+  }
+
+  if (step === "waitingForNewUsername") {
   const inputUsername = text.trim();
   delete userStates[chatId];
 
@@ -902,6 +954,11 @@ bot.on('callback_query', async (callbackQuery) => {
    if (!user) return;
 
   switch (data) {
+    case "promo":
+      userStates[chatId] = { step: "waitingForPromoCode" };
+      bot.sendMessage(chatId, "🎁 Please send your promo code:");
+      break;
+
     case "balance":
       bot.sendMessage(chatId, `💰 Your wallet balance: ${user.Wallet} Birr`);
       break;

@@ -14,6 +14,7 @@ const SECTIONS = [
   { id: "users", label: "Users", icon: "👥" },
   { id: "payments", label: "Payments", icon: "💳" },
   { id: "transactions", label: "Pending deposits", icon: "🧾" },
+  { id: "promos", label: "Promo codes", icon: "🎁" },
 ];
 
 const fmt = (n) => Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
@@ -69,6 +70,9 @@ export default function AdminDashboard() {
 
   const [form, setForm] = useState({ username: "", phoneNumber: "", role: "client", password: "" });
   const [formBusy, setFormBusy] = useState(false);
+  const [promos, setPromos] = useState([]);
+  const [promoForm, setPromoForm] = useState({ code: "", bonusAmount: 20, maxRedemptions: 50 });
+  const [promoBusy, setPromoBusy] = useState(false);
 
   const say = (type, text) => {
     setToast({ type, text });
@@ -98,6 +102,40 @@ export default function AdminDashboard() {
   );
 
   // ---------- loaders ----------
+  const loadPromos = useCallback(async () => {
+    const data = await get("/admin/promo/list");
+    setPromos(Array.isArray(data) ? data : []);
+  }, [get]);
+
+  useEffect(() => {
+    if (section === "promos") loadPromos().catch(handleAuthError);
+  }, [section, loadPromos, handleAuthError]);
+
+  const createPromo = async (e) => {
+    e.preventDefault();
+    setPromoBusy(true);
+    try {
+      const { data } = await axios.post(`${BACKEND_URL}/admin/promo/create`, promoForm, { headers: authHeader });
+      say("ok", data?.message || "Promo created.");
+      setPromoForm({ code: "", bonusAmount: 20, maxRedemptions: 50 });
+      await loadPromos();
+    } catch (err) {
+      if (!handleAuthError(err)) say("error", err.response?.data?.error || "Could not create promo.");
+    } finally {
+      setPromoBusy(false);
+    }
+  };
+
+  const togglePromo = async (code) => {
+    try {
+      const { data } = await axios.post(`${BACKEND_URL}/admin/promo/toggle`, { code }, { headers: authHeader });
+      say("ok", data?.message || "Updated.");
+      await loadPromos();
+    } catch (err) {
+      if (!handleAuthError(err)) say("error", "Could not update promo.");
+    }
+  };
+
   const loadSummary = useCallback(async () => {
     const data = await get("/admin/transactions");
     setSummary({ totalDeposit: data?.totalDeposit ?? 0, totalWithdraw: data?.totalWithdraw ?? 0 });
@@ -470,6 +508,49 @@ export default function AdminDashboard() {
             </div>
             <Pager page={txPage} pages={txPages} onPage={setTxPage} />
           </section>
+        )}
+
+        {/* ===== PROMO CODES ===== */}
+        {section === "promos" && (
+          <>
+            <section className="ad-card">
+              <div className="ad-card-head"><h2>Create promo code</h2></div>
+              <form className="ad-form" onSubmit={createPromo}>
+                <label>Code <span className="ad-muted">(leave blank to auto-generate)</span>
+                  <input value={promoForm.code} onChange={(e) => setPromoForm({ ...promoForm, code: e.target.value })} placeholder="e.g. PROMO345" />
+                </label>
+                <label>Bonus amount (ETB)
+                  <input type="number" min="1" value={promoForm.bonusAmount} onChange={(e) => setPromoForm({ ...promoForm, bonusAmount: e.target.value })} required />
+                </label>
+                <label>Max users (first N)
+                  <input type="number" min="1" value={promoForm.maxRedemptions} onChange={(e) => setPromoForm({ ...promoForm, maxRedemptions: e.target.value })} required />
+                </label>
+                <button className="ad-btn primary" disabled={promoBusy}>{promoBusy ? "Creating…" : "Create promo"}</button>
+              </form>
+            </section>
+
+            <section className="ad-card">
+              <div className="ad-card-head"><h2>Promo codes <span className="ad-muted">({promos.length})</span></h2></div>
+              <div className="ad-table-wrap">
+                <table className="ad-table">
+                  <thead><tr><th>Code</th><th className="ad-num">Bonus</th><th className="ad-num">Used / Limit</th><th>Status</th><th>Created</th><th /></tr></thead>
+                  <tbody>
+                    {promos.map((p) => (
+                      <tr key={p._id}>
+                        <td className="ad-strong ad-mono" data-label="Code">{p.code}</td>
+                        <td className="ad-num" data-label="Bonus">{fmt(p.bonusAmount)}</td>
+                        <td className="ad-num" data-label="Used / Limit">{p.redeemedCount} / {p.maxRedemptions}</td>
+                        <td data-label="Status"><span className={`ad-chip ${p.active ? "st-completed" : "st-failed"}`}>{p.active ? "active" : "disabled"}</span></td>
+                        <td className="ad-muted" data-label="Created">{when(p.createdAt)}</td>
+                        <td className="ad-actions"><button className="ad-btn sm" onClick={() => togglePromo(p.code)}>{p.active ? "Disable" : "Enable"}</button></td>
+                      </tr>
+                    ))}
+                    {!promos.length && <tr><td colSpan={6} className="ad-empty">No promo codes yet.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </>
         )}
       </main>
 
