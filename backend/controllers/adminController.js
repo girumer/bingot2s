@@ -138,14 +138,11 @@ exports.broadcastToAllCustomers = async (req, res) => {
             ? process.env.SUPPORT_GROUP
             : "https://" + (process.env.SUPPORT_GROUP || "t.me/adeyebingo");
 
-        const message = `🎉🎉🎉ቀኖን በአደይ ቢንጎና ኬኖ ያሳምሩ🔥🔥🔥🔥
-🔥 ሰው ሲጋብዙ 5 ብር ተጨማሪ ቦነስ!
-💰 በየሰዓቱ የሚወጣ ማራኪ የጃክፖት ሽልማት! 🎰
-🎁 ሲመዘገቡ ነፃ የመጫወቻ ቦነስ!
-💵 ዲፖዚት ሲያደርጉ ተጨማሪ 10% ቦነስ! 🔥
-🎫 እስከ 6 ካርቴላ ድረስ መቁረጥ ይችላሉ!
-🪙 ሲያሸንፉ ተጨማሪ ኮይን ሽልማት — ወደ ብር ሊቀየር የሚችል! 💰
-🚀 ፈጣን አስተማማኝ ዊዝድሮ እና ዲፖዚት`;
+        const message = `🎉🎉🎉 ፕሮሞ ፕሮሞ ፕሮሞ! Promo Code ተለቀቀ ተለቀቀ!!! 🔥🔥🔥🔥
+🔥🔥🔥🔥 10 ብር ለ 100 ሰዎች ጀመረ ጀመረ። 🔥🔥🔥🔥
+🎁 ኮድ:- <code>100200</code> (ኮፒ ለማድረግ ይንኩት)
+🎁🎁 ቦቱ ላይ ገብተው "🎁 Promo Code" የሚለውን በመጫን ኮዱን ያስገቡ። ቀድመው የሚገቡ የመጀመሪያ 100 ሰዎች ተሸላሚ ይሆናሉ። 🏃‍♂️🏃‍♂️
+⚠️ ኮዱን ለመጠቀም ቢያንስ 50 ብር ዲፖዚት ማድረግ ያስፈልጋል።`;
 
         let successCount = 0;
         let failCount = 0;
@@ -159,6 +156,11 @@ exports.broadcastToAllCustomers = async (req, res) => {
                         parse_mode: 'HTML',
                         reply_markup: {
                             inline_keyboard: [
+                                [{ text: "🎁 Promo Code", callback_data: "promo" }],
+                                [
+                                    { text: "🎮 Play Bingo", callback_data: "play" },
+                                    { text: "🎱 Fast Keno", callback_data: "keno" }
+                                ],
                                 [{ text: "💬 ሳፖርት ግሩፕ", url: supportUrl }]
                             ]
                         }

@@ -139,23 +139,14 @@ const mainMenu = {
         { text: "🎮 Play Bingo", callback_data: "play" },
         { text: "🎱 Fast Keno", callback_data: "keno" },
       ],
-      [ 
-         { text: "💰 Balance", callback_data: "balance" },
-      { text: "💳 Transactions", callback_data: "transactions" },
-      ],
       [
-        { text: "📥 Deposit", callback_data: "deposit" },
-        { text: "📤 Withdraw", callback_data: "withdraw" },
+ { text: "🔗 Invite", callback_data: "referral" },
+{ text: "🪙 Convert Coins", callback_data: "transfer_coins_to_wallet" }, // <-- NEW BUTTON
        
-      ],
-      [
-        { text: "🔗 Invite", callback_data: "referral" },
-         { text: "🎮 Game History", callback_data: "gameHistory" },
         
-      ],
+ ],
 [ 
-   { text: "🏆 Leaders board", callback_data: "top" },
-          { text: "🪙 Convert Coins", callback_data: "transfer_coins_to_wallet" }, // <-- NEW BUTTON
+   
           { text: "🎁 Promo Code", callback_data: "promo" },
       ],
     ]
@@ -167,6 +158,7 @@ const mainMenu = {
 const commands = [
   { command: "start", description: "🏠 start" }, // Corrected line
   { command: "balance", description: "💰 Check your balance" },
+  { command: "promo", description: "🎁 Promo Code" },
   { command: "play", description: "🎮 Play Bingo" },
   { command: "keno", description: "🎱 Fast Keno" },
   { command: "invite", description: "🎁 Invite friends" },
@@ -199,7 +191,7 @@ let userStates = {}; // { chatId: { step: "askName" | "askPhone" | "depositAmoun
 // ----------------------
 // Handle Commands (like /balance, /play, etc.)
 // ----------------------
-bot.onText(/\/(balance|play|deposit|history|help|withdraw|coins|keno)/, async (msg, match) => {
+bot.onText(/\/(balance|play|deposit|history|help|withdraw|coins|keno|promo)/, async (msg, match) => {
     const chatId = msg.chat.id;
     const cmd = match[1]; // the command without '/'
   
@@ -284,6 +276,10 @@ bot.onText(/\/(balance|play|deposit|history|help|withdraw|coins|keno)/, async (m
        
 
 // ... rest of the switch cases ...
+      case "promo":
+        userStates[chatId] = { step: "waitingForPromoCode" };
+        bot.sendMessage(chatId, "🎁 Please send your promo code:");
+        break;
       case "keno":
         bot.sendMessage(chatId, `🎱 <b>Fast Keno</b>\n\nPick 1–10 numbers from 1–80. A new draw every minute — match numbers to win!`, {
           parse_mode: "HTML",
@@ -957,6 +953,7 @@ bot.on('callback_query', async (callbackQuery) => {
     case "promo":
       userStates[chatId] = { step: "waitingForPromoCode" };
       bot.sendMessage(chatId, "🎁 Please send your promo code:");
+      answerQuery("", false);
       break;
 
     case "balance":
