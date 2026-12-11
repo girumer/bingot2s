@@ -138,10 +138,11 @@ exports.broadcastToAllCustomers = async (req, res) => {
             ? process.env.SUPPORT_GROUP
             : "https://" + (process.env.SUPPORT_GROUP || "t.me/adeyebingo");
 
-        const message = `🎉🎉🎉 ፕሮሞ ፕሮሞ ፕሮሞ! Promo Code ተለቀቀ ተለቀቀ!!! 🔥🔥🔥🔥
-🔥🔥🔥🔥 10 ብር ለ 100 ሰዎች ጀመረ ጀመረ። 🔥🔥🔥🔥
-🎁 ኮድ:- <code>100300</code> (ኮፒ ለማድረግ ይንኩት)
-🎁🎁 ቦቱ ላይ ገብተው "🎁 Promo Code" የሚለውን በመጫን ኮዱን ያስገቡ። ቀድመው የሚገቡ የመጀመሪያ 100 ሰዎች ተሸላሚ ይሆናሉ። 🏃‍♂️🏃‍♂️`;
+        const message = `🎉🎉🎉 ጁምአን ከአደይ ቢንጎ ጋር 🔥🔥🔥🔥
+🔥🔥🔥🔥 የዛሬው ፕሮሞ ኮድ ሳፖርት ግሩፕ ላይ ተለቋል 🔥🔥🔥🔥
+🎁 ከታች ያለውን ሳፖርት ግሩፕ የሚለውን በተን ተጭነው ግሩፕ ውስጥ  በመግባት የለቱን ፕሮሞ ኮድ ይውሰዱ
+🎁 ጓደኞቾን ይጋብዙ ተጨማሪ 5ብር ያግኙ
+🎁🎁 ዲፖዚት አርገው የዲፖዚቶን ተጨማሪ 10% ይውሰዱ🏃‍♂️🏃‍♂️`;
 
         let successCount = 0;
         let failCount = 0;
