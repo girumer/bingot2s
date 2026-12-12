@@ -259,13 +259,14 @@ const forcedPlayersData = [
       { username: "melakatake", clientId: '210090811341' },
        { username: "merondesu", clientId: '21009018351' },
         { username: "varselase", clientId: '210901181372' },
-         { username: "mamila_kila", clientId: '20090812372' }
-/*
+         { username: "mamila_kila", clientId: '20090812372' },
+
 { username: "tedyy_23456", clientId: '210034980111' },
    { username: "mulaleme_fir", clientId: '21009108111' },
     { username: "alamdulilahe_45678", clientId: '21007083121' },
      { username: "sadike_951232", clientId: '21009120811331' },
-      { username: "muketare_43461", clientId: '2100921811341' },
+      { username: "muketare_43461", clientId: '2100921811341' }
+      /*
        { username: "adhanome_hagose", clientId: '2100921018351' },
         { username: "adiss_aleme_terfe", clientId: '21025901181372' },
          { username: "ziade_kera", clientId: '2009120812372' }*/
