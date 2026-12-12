@@ -252,7 +252,7 @@ const forcedPlayersData = [
        { username: "amir muhamed", clientId: '2100908351' },
         { username: "yonatan tekle", clientId: '2109081372' },
          { username: "awete estifanose", clientId: '2009082372' },
-                  { username: "makrov2", clientId: '21003980111' },
+   { username: "makrov2", clientId: '21003980111' },
    { username: "fasilaware", clientId: '2100908111' },
     { username: "meftahjemaale", clientId: '21007083121' },
      { username: "sani_selamuu", clientId: '210090811331' },
@@ -260,6 +260,15 @@ const forcedPlayersData = [
        { username: "merondesu", clientId: '21009018351' },
         { username: "varselase", clientId: '210901181372' },
          { username: "mamila_kila", clientId: '20090812372' }
+/*
+{ username: "tedyy_23456", clientId: '210034980111' },
+   { username: "mulaleme_fir", clientId: '21009108111' },
+    { username: "alamdulilahe_45678", clientId: '21007083121' },
+     { username: "sadike_951232", clientId: '21009120811331' },
+      { username: "muketare_43461", clientId: '2100921811341' },
+       { username: "adhanome_hagose", clientId: '2100921018351' },
+        { username: "adiss_aleme_terfe", clientId: '21025901181372' },
+         { username: "ziade_kera", clientId: '2009120812372' }*/
       
          
 ];
@@ -388,7 +397,7 @@ function startInjectionMonitor(rId, initiatorClientId) {
             // Optionally force-start countdown if enough players have cartelas
             const playersWithCartela = Object.values(room.playerCartelas).filter(arr => arr.length > 0).length;
             if (!room.timer && playersWithCartela >= 2) {
-                startCountdown(rId, 30);
+                startCountdown(rId, 35);
             }
             return;
         }
@@ -396,7 +405,7 @@ function startInjectionMonitor(rId, initiatorClientId) {
         // Countdown check (same as before)
         const playersWithCartela = Object.values(room.playerCartelas).filter(arr => arr.length > 0).length;
         if (!room.timer && playersWithCartela >= 2) {
-            startCountdown(rId, 30);
+            startCountdown(rId, 35);
         }
 
         // Inject next bot
