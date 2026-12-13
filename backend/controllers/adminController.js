@@ -138,7 +138,7 @@ exports.broadcastToAllCustomers = async (req, res) => {
             ? process.env.SUPPORT_GROUP
             : "https://" + (process.env.SUPPORT_GROUP || "t.me/adeyebingo");
 
-        const message = `🎉🎉🎉 ቅዳሜ ከአደይ ቢንጎና ኬኖ ጋር የፈካ ነው 🔥🔥🔥🔥
+        const message = `🎉🎉🎉 የእረፍት ቀኖን በአደይ ቢንጎና ኬኖ ያሳልፉ 🔥🔥🔥🔥
 🔥🔥🔥🔥 የዛሬው ፕሮሞ ኮድ ሳፖርት ግሩፕ ላይ ተለቋል 🔥🔥🔥🔥
 🎁 ከታች ያለውን ሳፖርት ግሩፕ የሚለውን በተን ተጭነው ግሩፕ ውስጥ  በመግባት የለቱን ፕሮሞ ኮድ ይውሰዱ
 🎁 ጓደኞቾን ይጋብዙ ተጨማሪ 5ብር ያግኙ
