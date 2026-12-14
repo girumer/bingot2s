@@ -494,9 +494,17 @@ bot.on("message", async (msg) => {
     if (!code) { bot.sendMessage(chatId, "\u274c Please send a valid promo code."); return; }
     const promoUser = await BingoBord.findOne({ telegramId: chatId });
     if (!promoUser) { bot.sendMessage(chatId, "\u274c Please register first by sending /start."); return; }
-    const promoDeposits = await Transaction.find({ phoneNumber: promoUser.phoneNumber, method: 'deposit' });
+    // Only deposits made TODAY (Ethiopian time, UTC+3) count toward the promo requirement
+    const ET_OFFSET_MS = 3 * 60 * 60 * 1000;
+    const etNow = new Date(Date.now() + ET_OFFSET_MS);
+    const startOfTodayET = new Date(Date.UTC(etNow.getUTCFullYear(), etNow.getUTCMonth(), etNow.getUTCDate()) - ET_OFFSET_MS);
+    const promoDeposits = await Transaction.find({
+      phoneNumber: promoUser.phoneNumber,
+      method: 'deposit',
+      createdAt: { $gte: startOfTodayET },
+    });
     const promoTotalDeposits = promoDeposits.reduce((sum, tx) => sum + tx.amount, 0);
-    if (promoTotalDeposits < 50) { bot.sendMessage(chatId, `\u274c You must deposit at least 50 Birr before using a promo code. Your total deposit so far is ${promoTotalDeposits} Birr.`); return; }
+    if (promoTotalDeposits < 50) { bot.sendMessage(chatId, `\u274c To use a promo code you must deposit at least 50 Birr today. Your deposit today is ${promoTotalDeposits} Birr.`); return; }
     try {
       const promo = await PromoCode.findOneAndUpdate(
         { code, active: true, redeemedBy: { $ne: chatId }, $expr: { $lt: ["$redeemedCount", "$maxRedemptions"] } },
