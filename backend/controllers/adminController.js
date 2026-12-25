@@ -138,8 +138,8 @@ exports.broadcastToAllCustomers = async (req, res) => {
             ? process.env.SUPPORT_GROUP
             : "https://" + (process.env.SUPPORT_GROUP || "t.me/adeyebingo");
 
-        const message = `🎉🎉🎉ቀኖን በአደይ ቢንጎና ኬኖ ያሳልፉ 🔥🔥🔥🔥
-🔥🔥🔥🔥 የቀኑ የ20 ብር ፕሮሞ ኮድ  ለ100 ሰወች ሳፖርት ግሩፕ ላይ ይለቀቃል 🔥🔥🔥🔥
+        const message = `🎉🎉🎉ጁመዓን ከአደይ ቢንጎና ኬኖ ጋር🔥🔥🔥🔥
+🔥🔥🔥🔥 የቀኑ የ30 ብር ፕሮሞ ኮድ  ለ100 ሰዎች ሳፖርት ግሩፕ ላይ ይለቀቃል 🔥🔥🔥🔥
 🎁 ከታች ያለውን ሳፖርት ግሩፕ የሚለውን በተን ተጭነው ግሩፕ ውስጥ  ይቀላቀሉ 🔥🔥🔥🔥
 🎁 ጓደኞቾን ይጋብዙ ተጨማሪ 5ብር ያግኙ
 🎁🎁 ዲፖዚት አርገው የዲፖዚቶን ተጨማሪ 10% ይውሰዱ🏃‍♂️🏃‍♂️`;
