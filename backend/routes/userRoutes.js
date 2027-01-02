@@ -3,6 +3,9 @@ const { getUserHistory } = require('../controllers/userController');
 
 const router = express.Router();
 
-router.post('/getHistory',  getUserHistory);
+const verifyToken = require('../middleware/verifyToken');
+
+// Logged-in players can only read their OWN history.
+router.post('/getHistory', verifyToken, getUserHistory);
 
 module.exports = router;

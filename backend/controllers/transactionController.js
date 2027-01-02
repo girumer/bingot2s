@@ -419,53 +419,108 @@ const totalCreditedAmount = roundTwo(finalAmount + bonusAmount);
 
 
 
-        // Step 4: Find the PENDING transaction using the provided transactionNumber.
-        // This is where the core security check happens. It ensures a pending deposit exists for this transaction ID.
-        const updatedTx = await Transaction.findOne({
+        // Step 4: CLAIM the pending transaction in ONE step.
+        // findOneAndDelete is atomic: if two requests arrive at the same time,
+        // only one of them gets the record back, so a deposit can't be paid twice.
+        const claimedTx = await Transaction.findOneAndDelete({
             transactionNumber: finalTxnNumber,
             method: "depositpend",
             amount: finalAmount, // Verify the amount to prevent fraud
             type: finalType      // Verify the type to prevent fraud
         });
-        
-        if (!updatedTx) {
+
+        if (!claimedTx) {
             return res.status(400).json({ error: "Invalid, already-claimed, or mismatching transaction details. Please check your inputs and try again." });
         }
 
-        // The rest of the code is secure because it's based on a pending transaction created by your admin.
-
-        // Step 5: Process the transaction and handle referral bonus.
-       user.Wallet = roundTwo(user.Wallet + totalCreditedAmount);
-
-         const newTransaction = new Transaction({
-           
-            phoneNumber,
-            amount: finalAmount,
-            type: finalType,
-            method: 'deposit', // <-- This is the key change!
-             transactionNumber,
-            status: 'completed',
-        });
-        await newTransaction.save();
-        if (user.referredBy ) {
-            const referer = await BingoBord.findOne({ telegramId: user.referredBy });
-            if (referer) {
-                const bonusAmount = finalAmount * 0;
-                referer.Wallet += bonusAmount;
-                await referer.save();
-                user.referralBonusPaid = true;
-                console.log(`Referral bonus of ${bonusAmount} ETB paid to user ${referer.telegramId}`);
+        // If anything below fails, put the pending record back so the player can try again.
+        const restorePending = async () => {
+            try {
+                const doc = claimedTx.toObject();
+                delete doc.__v;
+                await Transaction.create(doc);
+            } catch (e) {
+                console.error(`[DEPOSIT] Could not restore pending ${finalTxnNumber}:`, e.message);
             }
+        };
+
+        // Step 5: Record the completed deposit (the clean transaction number is
+        // unique in the database, which is a second lock against double claims).
+        let completedTx;
+        try {
+            completedTx = await Transaction.create({
+                phoneNumber,
+                amount: finalAmount,
+                type: finalType,
+                method: 'deposit',
+                transactionNumber: finalTxnNumber,
+                status: 'completed',
+            });
+        } catch (e) {
+            await restorePending();
+            throw e;
         }
-        
-        await user.save();
-        await Transaction.deleteOne({ transactionNumber: finalTxnNumber });
-        
-        console.log(`User wallet updated. New balance: ${user.Wallet}`);
-        
+
+        // Step 6: Add the money with $inc (never overwrite the balance), and add
+        // deposit + bonus to what the player must play before withdrawing.
+        const updatedUser = await BingoBord.findOneAndUpdate(
+            { _id: user._id },
+            { $inc: { Wallet: totalCreditedAmount, wagerRequired: totalCreditedAmount } },
+            { new: true }
+        );
+        if (!updatedUser) {
+            await Transaction.deleteOne({ _id: completedTx._id });
+            await restorePending();
+            return res.status(404).json({ error: "User not found." });
+        }
+
+        // Step 7: Referral bonus — paid to the inviter on the invited player's
+        // FIRST confirmed deposit (only for players who signed up with an invite link).
+        try {
+            const firstDeposit = await BingoBord.findOneAndUpdate(
+                { _id: user._id, referralPending: true, referredBy: { $ne: null } },
+                { $set: { referralPending: false, referralBonusPaid: true } },
+                { new: true }
+            );
+            if (firstDeposit) {
+                const REFERRAL_BONUS = 5;
+                const MAX_REFERRALS = 20;
+                const referrer = await BingoBord.findOneAndUpdate(
+                    {
+                        telegramId: firstDeposit.referredBy,
+                        $or: [
+                            { referralCount: { $lt: MAX_REFERRALS } },
+                            { referralCount: { $exists: false } },
+                        ],
+                    },
+                    { $inc: { Wallet: REFERRAL_BONUS, wagerRequired: REFERRAL_BONUS, referralCount: 1 } },
+                    { new: true }
+                );
+                if (referrer) {
+                    await Transaction.create({
+                        transactionNumber: `REF${completedTx._id}`,
+                        phoneNumber: referrer.phoneNumber,
+                        method: "referral_bonus",
+                        type: "bonus",
+                        amount: REFERRAL_BONUS,
+                        rawMessage: `Referral bonus: ${firstDeposit.username} made their first deposit (invite #${referrer.referralCount})`,
+                        status: "completed",
+                    }).catch((e) => console.error("Referral tx log failed:", e.message));
+                    console.log(`Referral bonus of ${REFERRAL_BONUS} ETB paid to ${referrer.telegramId}`);
+                } else {
+                    console.log(`Referrer ${firstDeposit.referredBy} is at cap or not found. No bonus paid.`);
+                }
+            }
+        } catch (refErr) {
+            console.error("Referral bonus error:", refErr);
+        }
+
+        const newWallet = roundTwo(updatedUser.Wallet);
+        console.log(`User wallet updated. New balance: ${newWallet}`);
+
         res.json({
-            message: `Deposit of ${finalAmount} ETB confirmed successfully! Your new wallet balance is ${user.Wallet}.`,
-            wallet: user.Wallet,
+            message: `Deposit of ${finalAmount} ETB confirmed successfully! Your new wallet balance is ${newWallet}.`,
+            wallet: newWallet,
         });
 
     } catch (err) {

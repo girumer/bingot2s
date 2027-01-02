@@ -1,7 +1,7 @@
 const BingoBord = require('../Models/BingoBord');
 
 const getUserHistory = async (req, res) => {
-  const { username } = req.body;
+  const username = req.username; // from the login token, not the request body
 
   try {
     const user = await BingoBord.findOne({ username });

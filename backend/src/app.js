@@ -842,6 +842,11 @@ async function buyCartela(socket, clientId, roomId, cartelaIndex) {
     }
 
     userCartelas.push(idx);
+    // Count this stake toward the "play before you withdraw" requirement.
+    BingoBord.updateOne(
+      { _id: user._id, wagerRequired: { $gt: 0 } },
+      [{ $set: { wagerRequired: { $max: [0, { $subtract: ["$wagerRequired", stake] }] } } }]
+    ).catch((e) => console.error("wager update failed:", e.message));
     socket.emit("cartelaAccepted", { cartelaIndex: idx, Wallet: user.Wallet });
     io.to(rId).emit("updateSelectedCartelas", {
       selectedIndexes: room.selectedIndexes,
@@ -1323,19 +1328,10 @@ app.post("/api/verify-init-data", async (req, res) => {
     let user = await BingoBord.findOne({ telegramId: Number(telegramId) });
 
     if (!user) {
-      // Auto‑create user with default values
-      const finalUsername = await generateUniqueUsername(username);
-      user = new BingoBord({
-        telegramId: Number(telegramId),
-        username: finalUsername,
-        phoneNumber: `telegram_${telegramId}`,   // temporary, bot will update later
-        Wallet: 7,          // default starting balance
-        gameHistory: [],
-        referredBy: null,
-        referralBonusPaid: false,
-      });
-      await user.save();
-      console.log(`[AUTH] Auto‑created user for telegramId ${telegramId} (${finalUsername})`);
+      // No more automatic accounts here: players must register in the bot
+      // (/start + share their own phone number). This stops free 7 Birr
+      // accounts that skip the phone check and the blocked-numbers list.
+      return res.status(404).json({ error: "Please open the bot and press /start to register first." });
     }
 
     return res.json({
@@ -1431,7 +1427,7 @@ app.post("/deleteuser", verifyAdminRoute, async(req,res)=>{
 
 // API: Receive SMS message (TeleBirr or CBE) and store transaction
 
-app.get("/admin/transactions-list", async (req, res) => {
+app.get("/admin/transactions-list", verifyAdminRoute, async (req, res) => {
   try {
     const transactions = await Transaction.find({ method: "depositpend" })
       .sort({ createdAt: -1 })
@@ -1442,7 +1438,7 @@ app.get("/admin/transactions-list", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch transactions" });
   }
 });
-app.get("/admin/pending-withdrawals",  async (req, res) => {
+app.get("/admin/pending-withdrawals", verifyAdminRoute, async (req, res) => {
   try {
     const pendingWithdrawals = await Transaction.find({ method: "withdrawal"}).sort({ createdAt: -1 });
     res.json(pendingWithdrawals);
@@ -1451,7 +1447,7 @@ app.get("/admin/pending-withdrawals",  async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 });
-app.get("/admin/deposit",  async (req, res) => {
+app.get("/admin/deposit", verifyAdminRoute, async (req, res) => {
   try {
     const pendingdeposit = await Transaction.find({ method: "deposit"}).sort({ createdAt: -1 });
     res.json(pendingdeposit);
@@ -1462,8 +1458,15 @@ app.get("/admin/deposit",  async (req, res) => {
 });
 
 app.post("/admin/confirm-withdrawal", async (req, res) => {
+  // Allowed: the bot (secret API key) or a logged-in admin (the admin dashboard).
   const apiKey = req.headers['x-api-key'];
-  if (apiKey !== process.env.INTERNAL_API_SECRET) {
+  const keyOk = !!process.env.INTERNAL_API_SECRET && apiKey === process.env.INTERNAL_API_SECRET;
+  let adminOk = false;
+  try {
+    const bearer = req.headers.authorization?.split(" ")[1];
+    adminOk = !!bearer && jwt.verify(bearer, secretkey).role === "admin";
+  } catch (e) { adminOk = false; }
+  if (!keyOk && !adminOk) {
     return res.status(401).json({ error: "Unauthorized" });
   }
     const { withdrawalId } = req.body;
@@ -1488,7 +1491,7 @@ else{
     res.status(500).json({ message: "Server error" });
   }
 });
-app.post("/admin/confirm-depo", async (req, res) => {
+app.post("/admin/confirm-depo", verifyAdminRoute, async (req, res) => {
   const {depositId} = req.body;
   try {
     const transaction = await Transaction.findOne({depositId});

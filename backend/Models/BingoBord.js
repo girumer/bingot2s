@@ -67,6 +67,19 @@ referralCount: {
   type: Number,
   default: 0,
 },
+// Birr the player still has to PLAY (bingo cartelas or keno bets) before a
+// withdrawal is allowed. Deposits, deposit bonuses, promo, referral and the
+// sign-up gift add to it; every stake played takes it down. 0 = can withdraw.
+wagerRequired: {
+  type: Number,
+  default: 0,
+},
+// true = this player was invited and the inviter gets the referral bonus
+// when this player makes their FIRST confirmed deposit.
+referralPending: {
+  type: Boolean,
+  default: false,
+},
 });
 
 // Hash password before saving (only for admins)

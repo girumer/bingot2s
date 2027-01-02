@@ -543,6 +543,12 @@ function randomBotTicketInput() {
         throw err;
       }
 
+      // Count this stake toward the "play before you withdraw" requirement.
+      BingoBord.updateOne(
+        { telegramId: user.id, wagerRequired: { $gt: 0 } },
+        [{ $set: { wagerRequired: { $max: [0, { $subtract: ["$wagerRequired", total] }] } } }]
+      ).catch((e) => console.error("[KENO] wager update failed:", e.message));
+
       res.json({
         tickets,
         wallet: round2(player.Wallet),

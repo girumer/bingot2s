@@ -351,7 +351,7 @@ bot.onText(/\/invite/, async (msg) => {
   const captionText = `
 <i>Here is your personal invite link!</i>
 
-ከታች ያለውን ሊንክ ለወዳጆቾ በመጋበዝ ጓደኛዎን ሲጋብዙ 5 ብር ያገኛሉ።
+ከታች ያለውን ሊንክ ለወዳጆቾ በመጋበዝ የጋበዙት ጓደኛ የመጀመሪያ ዲፖዚት ሲያደርግ 5 ብር ያገኛሉ።
 
 🔗 ${referralLink}
 
@@ -524,7 +524,7 @@ bot.on("message", async (msg) => {
       }
       const updated = await BingoBord.findOneAndUpdate(
         { telegramId: chatId },
-        { $inc: { Wallet: promo.bonusAmount } },
+        { $inc: { Wallet: promo.bonusAmount, wagerRequired: promo.bonusAmount } },
         { new: true }
       );
       try {
@@ -741,6 +741,12 @@ if (amount < 50) {
             delete userStates[chatId];
             return;
         }
+        if ((user.wagerRequired || 0) > 0) {
+            const left = Math.ceil(user.wagerRequired * 100) / 100;
+            bot.sendMessage(chatId, `❌ Before withdrawing, please play ${left} Birr more (Bingo or Keno). Deposits and bonuses must be played at least once.\n\nገንዘብ ከማውጣትዎ በፊት ${left} ብር ተጨማሪ ይጫወቱ።`);
+            delete userStates[chatId];
+            return;
+        }
        const maxWithdrawalAmount = Number((user.Wallet - MIN_REMAINING_BALANCE).toFixed(2));
          if (maxWithdrawalAmount < 0) {
             // User's balance is already below 50 (e.g., balance is 40).
@@ -800,6 +806,8 @@ const withdrawalId = res.data.withdrawalId;
          method: 'deposit', // <-- This should be the transaction type
          type: userStates[chatId].depositMethod
 
+      }, {
+        headers: { 'x-api-key': process.env.INTERNAL_API_SECRET }
       });
 
       bot.sendMessage(chatId, res.data.message || "Deposit claimed successfully! 🎉");
@@ -885,55 +893,18 @@ bot.on("contact", async (msg) => {
       username: uniqueUsername,
       phoneNumber: contact.phone_number,
       Wallet: 7,
+      wagerRequired: 7,              // the 7 Birr gift must be played, not withdrawn
       gameHistory: [],
       referredBy: referrerId,
       referralBonusPaid: false,
+      referralPending: !!referrerId, // inviter is paid on this player's first deposit
     });
 
     await newUser.save();
 
-    // ----------------------
-    // Referral bonus: +2 Birr to direct referrer, capped at 10 successful invites
-    // ----------------------
-if (state.referrerId) {
-  try {
-    const MAX_REFERRALS = 20;
-
-    const referrer = await BingoBord.findOneAndUpdate(
-      {
-        telegramId: state.referrerId,
-        $or: [
-          { referralCount: { $lt: MAX_REFERRALS } },
-          { referralCount: { $exists: false } },
-        ],
-      },
-      {
-        $inc: { Wallet: 5, referralCount: 1 },
-      },
-      { new: true }
-    );
-
-    if (!referrer) {
-      console.log(`Referrer ${state.referrerId} is at cap or not found. No bonus paid.`);
-    } else {
-      try {
-        await Transaction.create({
-          transactionNumber: `REF${new mongoose.Types.ObjectId().toString()}`,
-          phoneNumber: referrer.phoneNumber,
-          method: "referral_bonus",
-          type: "bonus",
-          amount: 2,
-          rawMessage: `Referral bonus for inviting telegramId ${chatId} (invite #${referrer.referralCount})`,
-          status: "completed",
-        });
-      } catch (txErr) {
-        console.error("Referral tx log failed:", txErr.message);
-      }
-    }
-  } catch (bonusErr) {
-    console.error("Referral bonus error:", bonusErr);
-  }
-}
+    // Referral bonus is no longer paid here. It is paid to the inviter when
+    // this new player makes their FIRST confirmed deposit (see depositAmount
+    // in controllers/transactionController.js). This stops fake-account farming.
 
     delete userStates[chatId];
     // First message removes the Share Contact keyboard, second shows the menu
@@ -1211,7 +1182,7 @@ case "referral":
     const captionText = `
 <i>Here is your personal referral link!</i>
 
-ከታች ያለውን ሊንክ ለወዳጆቾ በመጋበዝ ጓደኛዎን ሲጋብዙ 5 ብር ያገኛሉ።
+ከታች ያለውን ሊንክ ለወዳጆቾ በመጋበዝ የጋበዙት ጓደኛ የመጀመሪያ ዲፖዚት ሲያደርግ 5 ብር ያገኛሉ።
 
 🔗 ${referralLink}
 

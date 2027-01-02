@@ -4,6 +4,7 @@ const BingoBord = require("../Models/BingoBord");
 const Transaction = require('../Models/Transaction');
 const Counter=require('../Models/CounterSchema');
 const { verifyAdmin } = require('../middleware/adminMiddleware');
+const verifyToken = require('../middleware/verifyToken');
 // Deposit
 
 
@@ -37,14 +38,23 @@ router.post("/withdraw", async (req, res) => {
     // Take the money first, in one safe step (only if the balance covers it),
     // so two withdrawals at the same moment can't both pass the check.
     // The phone must be the player's own phone (the bot always sends it from the database).
+    // The player must also have played through their deposits and bonuses.
     const user = await BingoBord.findOneAndUpdate(
-      { username, phoneNumber, Wallet: { $gte: amount } },
+      {
+        username, phoneNumber, Wallet: { $gte: amount },
+        $or: [{ wagerRequired: { $lte: 0 } }, { wagerRequired: { $exists: false } }],
+      },
       { $inc: { Wallet: -amount } },
       { new: true }
     );
     if (!user) {
-      const exists = await BingoBord.exists({ username, phoneNumber });
-      return res.status(exists ? 400 : 404).json({ message: exists ? "Insufficient balance" : "User not found" });
+      const found = await BingoBord.findOne({ username, phoneNumber }, { Wallet: 1, wagerRequired: 1 });
+      if (!found) return res.status(404).json({ message: "User not found" });
+      if ((found.wagerRequired || 0) > 0) {
+        const left = Math.ceil(found.wagerRequired * 100) / 100;
+        return res.status(400).json({ message: `Please play ${left} Birr more before withdrawing.`, wagerRequired: left });
+      }
+      return res.status(400).json({ message: "Insufficient balance" });
     }
 
     // 3. Generate a unique withdrawal ID
@@ -89,8 +99,9 @@ router.post("/withdraw", async (req, res) => {
 });
 
 // Get transaction history
-router.get("/history/:username", async (req, res) => {
+router.get("/history/:username", verifyToken, async (req, res) => {
   try {
+    if (req.params.username !== req.username) return res.status(403).json({ message: "Forbidden" });
     const user = await BingoBord.findOne({ username: req.params.username });
     if (!user) return res.status(404).json({ message: "User not found" });
 
